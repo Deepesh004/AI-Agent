@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}AI Research Agent - Reports{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-history"></i> Research Reports</h2>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Research
+            </a>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+        </div>
+        {% endif %}
+
+        {% if reports %}
+        <div class="row">
+            {% for report in reports %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-file-alt"></i> Report #{{ report.id }}
+                        </h5>
+                        <small class="text-muted">
+                            {{ report.created_at[:19].replace('T', ' ') }}
+                        </small>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-2 text-muted">
+                            {{ report.query[:100] }}{% if report.query|length > 100 %}...{% endif %}
+                        </h6>
+                        <p class="card-text">
+                            {{ report.summary[:150] }}{% if report.summary|length > 150 %}...{% endif %}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                {{ report.sources_count }} sources
+                            </small>
+                            <a href="{{ url_for('view_report', report_id=report.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No Reports Yet</h4>
+            <p class="text-muted">Start your first research to see reports here.</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fas fa-search"></i> Start Research
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}AI Research Agent - Report #{{ report.id }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('reports') }}">Reports</a></li>
+                <li class="breadcrumb-item active">Report #{{ report.id }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-file-alt"></i> Report #{{ report.id }}
+                    </h3>
+                    <a href="{{ url_for('reports') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Reports
+                    </a>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="fas fa-calendar"></i> Created: {{ report.created_at[:19].replace('T', ' ') }}
+                    </small>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Query -->
+                <div class="mb-4">
+                    <h4><i class="fas fa-question-circle"></i> Research Query</h4>
+                    <div class="border p-3 rounded bg-light">
+                        {{ report.query }}
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="mb-4">
+                    <h4><i class="fas fa-file-alt"></i> Summary</h4>
+                    <div class="border p-3 rounded bg-light">
+                        {{ report.summary }}
+                    </div>
+                </div>
+
+                <!-- Key Points -->
+                {% if report.key_points %}
+                <div class="mb-4">
+                    <h4><i class="fas fa-list"></i> Key Points</h4>
+                    <ul class="list-group">
+                        {% for point in report.key_points %}
+                        <li class="list-group-item">{{ point }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Sources -->
+                {% if report.sources %}
+                <div class="mb-4">
+                    <h4><i class="fas fa-link"></i> Sources ({{ report.sources|length }})</h4>
+                    <div class="accordion" id="sourcesAccordion">
+                        {% for source in report.sources %}
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#source{{ loop.index }}">
+                                    <div class="d-flex w-100 justify-content-between align-items-center">
+                                        <strong>{{ source.title }}</strong>
+                                        {% if source.blocked %}
+                                        <span class="badge bg-warning">Blocked</span>
+                                        {% else %}
+                                        <span class="badge bg-success">Extracted</span>
+                                        {% endif %}
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="source{{ loop.index }}" class="accordion-collapse collapse">
+                                <div class="accordion-body">
+                                    <p><strong>URL:</strong>
+                                        <a href="{{ source.url }}" target="_blank" class="text-decoration-none">
+                                            {{ source.url }} <i class="fas fa-external-link-alt"></i>
+                                        </a>
+                                    </p>
+                                    {% if source.content %}
+                                    <div class="border p-2 rounded bg-light" style="max-height: 300px; overflow-y: auto;">
+                                        <strong>Extracted Content:</strong><br>
+                                        {{ source.content }}
+                                    </div>
+                                    {% else %}
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        No content could be extracted from this source.
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

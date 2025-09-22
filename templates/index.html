@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}AI Research Agent - Home{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">
+                    <i class="fas fa-search"></i> Research Query
+                </h3>
+            </div>
+            <div class="card-body">
+                <form id="research-form">
+                    <div class="mb-3">
+                        <label for="query" class="form-label">Enter your research topic:</label>
+                        <textarea
+                            class="form-control"
+                            id="query"
+                            name="query"
+                            rows="3"
+                            placeholder="e.g., Latest research on AI in education, Impact of Mediterranean diet on heart health, Climate change effects on agriculture..."
+                            required
+                        ></textarea>
+                        <div class="form-text">
+                            The agent will search for 2-3 relevant sources, extract content, and provide a structured summary.
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-robot"></i> Start Research
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div id="loading" class="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Researching your query... This may take a few moments.</p>
+        </div>
+
+        <!-- Results container -->
+        <div id="results" class="card" style="display: none;">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-chart-bar"></i> Research Results
+                </h4>
+            </div>
+            <div class="card-body">
+                <div id="results-content"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('research-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const query = document.getElementById('query').value.trim();
+    if (!query) return;
+
+    // Show loading
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+
+    try {
+        const formData = new FormData();
+        formData.append('query', query);
+
+        const response = await fetch('/research', {
+            method: 'POST',
+            body: formData
+        });
+
+        const result = await response.json();
+
+        // Hide loading
+        document.getElementById('loading').style.display = 'none';
+
+        if (result.success) {
+            displayResults(result);
+        } else {
+            showError(result.error || 'An error occurred during research');
+        }
+
+    } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        showError('Network error: ' + error.message);
+    }
+});
+
+function displayResults(data) {
+    const resultsDiv = document.getElementById('results-content');
+    const resultsCard = document.getElementById('results');
+
+    let html = `
+        <div class="alert alert-success">
+            <h5><i class="fas fa-check-circle"></i> Research Complete!</h5>
+            <p><strong>Query:</strong> ${data.query}</p>
+            <p><strong>Processing Time:</strong> ${data.processing_time.toFixed(2)} seconds</p>
+        </div>
+
+        <div class="mb-4">
+            <h5><i class="fas fa-file-alt"></i> Summary</h5>
+            <div class="border p-3 rounded bg-light">
+                ${data.summary}
+            </div>
+        </div>
+    `;
+
+    if (data.key_points && data.key_points.length > 0) {
+        html += `
+            <div class="mb-4">
+                <h5><i class="fas fa-list"></i> Key Points</h5>
+                <ul class="list-group">
+                    ${data.key_points.map(point => `<li class="list-group-item">${point}</li>`).join('')}
+                </ul>
+            </div>
+        `;
+    }
+
+    if (data.sources && data.sources.length > 0) {
+        html += `
+            <div class="mb-4">
+                <h5><i class="fas fa-link"></i> Sources (${data.sources.length})</h5>
+                <div class="list-group">
+                    ${data.sources.map(source => `
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">${source.title}</h6>
+                                ${source.blocked ? '<span class="badge bg-warning">Blocked</span>' : '<span class="badge bg-success">Extracted</span>'}
+                            </div>
+                            <p class="mb-1">${source.content.substring(0, 200)}${source.content.length > 200 ? '...' : ''}</p>
+                            <small class="text-muted">
+                                <a href="${source.url}" target="_blank" class="text-decoration-none">
+                                    <i class="fas fa-external-link-alt"></i> ${source.url}
+                                </a>
+                            </small>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    if (data.report_id) {
+        html += `
+            <div class="alert alert-info">
+                <i class="fas fa-save"></i>
+                Report saved with ID: <strong>${data.report_id}</strong>
+                <a href="/reports" class="btn btn-sm btn-outline-primary ms-2">View All Reports</a>
+            </div>
+        `;
+    }
+
+    resultsDiv.innerHTML = html;
+    resultsCard.style.display = 'block';
+}
+
+function showError(message) {
+    const resultsDiv = document.getElementById('results-content');
+    const resultsCard = document.getElementById('results');
+
+    resultsDiv.innerHTML = `
+        <div class="alert alert-danger">
+            <h5><i class="fas fa-exclamation-triangle"></i> Research Failed</h5>
+            <p>${message}</p>
+            <p class="mb-0">
+                <strong>Possible solutions:</strong>
+                <ul class="mb-0 mt-2">
+                    <li>Check your API keys in the .env file</li>
+                    <li>Ensure you have internet connectivity</li>
+                    <li>Try a different query</li>
+                </ul>
+            </p>
+        </div>
+    `;
+
+    resultsCard.style.display = 'block';
+}
+</script>
+{% endblock %}
